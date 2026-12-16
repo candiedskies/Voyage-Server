@@ -18,6 +18,17 @@ services:
       - "127.0.0.1:3307:3306"
     # Time to shut down cleanly: the game server first (it saves), then the database.
     stop_grace_period: 90s
+    # Memory limit: 5 GiB (4 GiB JVM heap + 1 GiB MySQL buffer pool + overhead).
+    deploy:
+      resources:
+        limits:
+          memory: 5g
+    # Log rotation: keep last 5 files, 10 MB each.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
     volumes:
       # Settings and scripts are read when the server starts: a change takes a restart, not a rebuild.
       - ./config.yaml:/opt/server/config.yaml
