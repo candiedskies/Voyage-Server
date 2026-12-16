@@ -29,8 +29,13 @@ import config.YamlConfig;
 import net.server.Server;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import server.CashShop;
 import server.ItemInformationProvider;
+import tools.DatabaseConnection;
 import tools.PacketCreator;
+
+import java.sql.Connection;
+import java.sql.SQLException;
 
 /**
  * @author RonanLana
@@ -96,6 +101,17 @@ public abstract class CharacterFactory {
         if (!newCharacter.insertNewChar(recipe)) {
             return -2;
         }
+
+        // Grant 20,000 NX to new character's account
+        try (Connection con = DatabaseConnection.getConnection()) {
+            CashShop cs = newCharacter.getCashShop();
+            cs.gainCash(CashShop.NX_CREDIT, 20000);
+            cs.save(con);
+            log.info("Granted 20,000 NX to account {} for new character {}", c.getAccountName(), name);
+        } catch (SQLException e) {
+            log.error("Failed to grant NX to account {}: {}", c.getAccountName(), e.getMessage());
+        }
+
         c.sendPacket(PacketCreator.addNewCharEntry(newCharacter));
 
         Server.getInstance().createCharacterEntry(newCharacter);

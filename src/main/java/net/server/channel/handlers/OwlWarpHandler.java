@@ -20,6 +20,7 @@
 package net.server.channel.handlers;
 
 import client.Client;
+import client.Character;
 import constants.game.GameConstants;
 import net.AbstractPacketHandler;
 import net.packet.InPacket;
