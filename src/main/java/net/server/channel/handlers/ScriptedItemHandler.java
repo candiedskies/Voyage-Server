@@ -22,6 +22,7 @@
 package net.server.channel.handlers;
 
 import client.Client;
+import client.Character;
 import client.inventory.Item;
 import constants.inventory.ItemConstants;
 import net.AbstractPacketHandler;
@@ -36,6 +37,10 @@ import server.ItemInformationProvider.ScriptedItem;
 public final class ScriptedItemHandler extends AbstractPacketHandler {
     @Override
     public final void handlePacket(InPacket p, Client c) {
+        Character player = c.getPlayer();
+        if (player == null) {
+            return;
+        }
         p.readInt(); // trash stamp, thanks RMZero213
         short itemSlot = p.readShort(); // item slot, thanks RMZero213
         int itemId = p.readInt();
@@ -46,7 +51,7 @@ public final class ScriptedItemHandler extends AbstractPacketHandler {
             return;
         }
 
-        Item item = c.getPlayer().getInventory(ItemConstants.getInventoryType(itemId)).getItem(itemSlot);
+        Item item = player.getInventory(ItemConstants.getInventoryType(itemId)).getItem(itemSlot);
         if (item == null || item.getItemId() != itemId || item.getQuantity() < 1) {
             return;
         }

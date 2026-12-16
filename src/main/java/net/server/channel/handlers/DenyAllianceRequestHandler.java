@@ -37,10 +37,14 @@ public final class DenyAllianceRequestHandler extends AbstractPacketHandler {
         String guildName = p.readString();
 
         Character chr = c.getWorldServer().getPlayerStorage().getCharacterByName(inviterName);
+        Character player = c.getPlayer();
+        if (player == null) {
+            return;
+        }
         if (chr != null) {
             Alliance alliance = chr.getAlliance();
             if (alliance != null) {
-                Alliance.answerInvitation(c.getPlayer().getId(), guildName, alliance.getId(), false);
+                Alliance.answerInvitation(player.getId(), guildName, alliance.getId(), false);
             }
         }
     }

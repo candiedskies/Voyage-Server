@@ -22,6 +22,7 @@
 package net.server.channel.handlers;
 
 import client.Client;
+import client.Character;
 import model.Note;
 import net.AbstractPacketHandler;
 import net.packet.InPacket;
@@ -43,17 +44,21 @@ public final class NoteActionHandler extends AbstractPacketHandler {
 
     @Override
     public void handlePacket(InPacket p, Client c) {
+        Character player = c.getPlayer();
+        if (player == null) {
+            return;
+        }
         int action = p.readByte();
-        if (action == 0 && c.getPlayer().getCashShop().getAvailableNotes() > 0) { // Reply to gift in cash shop
+        if (action == 0 && player.getCashShop().getAvailableNotes() > 0) { // Reply to gift in cash shop
             String charname = p.readString();
             String message = p.readString();
-            if (c.getPlayer().getCashShop().isOpened()) {
+            if (player.getCashShop().isOpened()) {
                 c.sendPacket(PacketCreator.showCashInventory(c));
             }
 
-            boolean sendNoteSuccess = noteService.sendWithFame(message, c.getPlayer().getName(), charname);
+            boolean sendNoteSuccess = noteService.sendWithFame(message, player.getName(), charname);
             if (sendNoteSuccess) {
-                c.getPlayer().getCashShop().decreaseNotes();
+                player.getCashShop().decreaseNotes();
             }
         } else if (action == 1) { // Discard notes in game
             int num = p.readByte();
@@ -76,7 +81,7 @@ public final class NoteActionHandler extends AbstractPacketHandler {
                 fame += discardedNote.get().fame();
             }
             if (fame > 0) {
-                c.getPlayer().gainFame(fame);
+                player.gainFame(fame);
             }
         }
     }

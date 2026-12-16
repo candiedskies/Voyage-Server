@@ -35,14 +35,17 @@ public final class PetCommandHandler extends AbstractPacketHandler {
 
     @Override
     public final void handlePacket(InPacket p, Client c) {
-        Character chr = c.getPlayer();
+        Character player = c.getPlayer();
+        if (player == null) {
+            return;
+        }
         int petId = p.readInt();
-        byte petIndex = chr.getPetIndex(petId);
+        byte petIndex = player.getPetIndex(petId);
         Pet pet;
         if (petIndex == -1) {
             return;
         } else {
-            pet = chr.getPet(petIndex);
+            pet = player.getPet(petIndex);
         }
         p.readInt();
         p.readByte();
@@ -53,10 +56,10 @@ public final class PetCommandHandler extends AbstractPacketHandler {
         }
 
         if (Randomizer.nextInt(100) < petCommand.getProbability()) {
-            pet.gainTamenessFullness(chr, petCommand.getIncrease(), 0, command);
-            chr.getMap().broadcastMessage(PacketCreator.commandResponse(chr.getId(), petIndex, false, command, false));
+            pet.gainTamenessFullness(player, petCommand.getIncrease(), 0, command);
+            player.getMap().broadcastMessage(PacketCreator.commandResponse(player.getId(), petIndex, false, command, false));
         } else {
-            chr.getMap().broadcastMessage(PacketCreator.commandResponse(chr.getId(), petIndex, true, command, false));
+            player.getMap().broadcastMessage(PacketCreator.commandResponse(player.getId(), petIndex, true, command, false));
         }
     }
 }

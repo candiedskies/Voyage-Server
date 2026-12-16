@@ -87,6 +87,9 @@ public final class UseCashItemHandler extends AbstractPacketHandler {
     @Override
     public void handlePacket(InPacket p, Client c) {
         final Character player = c.getPlayer();
+        if (player == null) {
+            return;
+        }
 
         long timeNow = currentServerTime();
         if (timeNow - player.getLastUsedCashItem() < 3000) {
@@ -611,6 +614,9 @@ public final class UseCashItemHandler extends AbstractPacketHandler {
      */
     public static boolean teleportRock(Client c, int itemId, boolean byName, InPacket p) {
         Character player = c.getPlayer();
+        if (player == null) {
+            return false;
+        }
         String error1 = "Either the player could not be found or you were trying to teleport to an illegal location.";
         boolean anywhere = itemId / 1000 >= 5041;
         if (!byName) {
@@ -651,7 +657,11 @@ public final class UseCashItemHandler extends AbstractPacketHandler {
     }
 
     private static void remove(Client c, short position, int itemid) {
-        Inventory cashInv = c.getPlayer().getInventory(InventoryType.CASH);
+        Character player = c.getPlayer();
+        if (player == null) {
+            return;
+        }
+        Inventory cashInv = player.getInventory(InventoryType.CASH);
         cashInv.lockInventory();
         try {
             Item it = cashInv.getItem(position);
@@ -669,6 +679,10 @@ public final class UseCashItemHandler extends AbstractPacketHandler {
     }
 
     private static boolean getIncubatedItem(Client c, int id) {
+        Character player = c.getPlayer();
+        if (player == null) {
+            return false;
+        }
         final int[] ids = {1012070, 1302049, 1302063, 1322027, 2000004, 2000005, 2020013, 2020015, 2040307, 2040509, 2040519, 2040521, 2040533, 2040715, 2040717, 2040810, 2040811, 2070005, 2070006, 4020009,};
         final int[] quantitys = {1, 1, 1, 1, 240, 200, 200, 200, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3};
         int amount = 0;
@@ -677,7 +691,7 @@ public final class UseCashItemHandler extends AbstractPacketHandler {
                 amount = quantitys[i];
             }
         }
-        if (c.getPlayer().getInventory(InventoryType.getByType((byte) (id / 1000000))).isFull()) {
+        if (player.getInventory(InventoryType.getByType((byte) (id / 1000000))).isFull()) {
             return false;
         }
         InventoryManipulator.addById(c, id, (short) amount);

@@ -35,6 +35,9 @@ public class MoveDragonHandler extends AbstractMovementPacketHandler {
     @Override
     public void handlePacket(InPacket p, Client c) {
         final Character chr = c.getPlayer();
+        if (chr == null) {
+            return;
+        }
         final Point startPos = new Point(p.readShort(), p.readShort());
         final Dragon dragon = chr.getDragon();
         if (dragon != null) {

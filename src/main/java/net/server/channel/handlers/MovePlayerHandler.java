@@ -22,6 +22,7 @@
 package net.server.channel.handlers;
 
 import client.Client;
+import client.Character;
 import net.packet.InPacket;
 import tools.PacketCreator;
 import tools.exceptions.EmptyMovementException;
@@ -29,19 +30,23 @@ import tools.exceptions.EmptyMovementException;
 public final class MovePlayerHandler extends AbstractMovementPacketHandler {
     @Override
     public final void handlePacket(InPacket p, Client c) {
+        Character player = c.getPlayer();
+        if (player == null) {
+            return;
+        }
         p.skip(5);   // the field key, the crc
         short startX = p.readShort(), startY = p.readShort();   // where the path starts: the others are told it too
         try {   // thanks Sa for noticing empty movement sequences crashing players
             int movementDataStart = p.getPosition();
-            updatePosition(p, c.getPlayer(), 0);
+            updatePosition(p, player, 0);
             long movementDataLength = p.getPosition() - movementDataStart; //how many bytes were read by updatePosition
             p.seek(movementDataStart);
 
-            c.getPlayer().getMap().movePlayer(c.getPlayer(), c.getPlayer().getPosition());
-            if (c.getPlayer().isHidden()) {
-                c.getPlayer().getMap().broadcastGMMessage(c.getPlayer(), PacketCreator.movePlayer(c.getPlayer().getId(), startX, startY, p, movementDataLength), false);
+            player.getMap().movePlayer(player, player.getPosition());
+            if (player.isHidden()) {
+                player.getMap().broadcastGMMessage(player, PacketCreator.movePlayer(player.getId(), startX, startY, p, movementDataLength), false);
             } else {
-                c.getPlayer().getMap().broadcastMessage(c.getPlayer(), PacketCreator.movePlayer(c.getPlayer().getId(), startX, startY, p, movementDataLength), false);
+                player.getMap().broadcastMessage(player, PacketCreator.movePlayer(player.getId(), startX, startY, p, movementDataLength), false);
             }
         } catch (EmptyMovementException e) {
         }

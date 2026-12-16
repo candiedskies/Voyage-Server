@@ -60,6 +60,9 @@ public final class RangedAttackHandler extends AbstractDealDamageHandler {
     @Override
     public void handlePacket(InPacket p, Client c) {
         Character chr = c.getPlayer();
+        if (chr == null) {
+            return;
+        }
         
         /*long timeElapsed = currentServerTime() - chr.getAutobanManager().getLastSpam(8);
         if(timeElapsed < 300) {

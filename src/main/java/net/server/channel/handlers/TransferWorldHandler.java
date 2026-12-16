@@ -50,19 +50,22 @@ public final class TransferWorldHandler extends AbstractPacketHandler {
             c.sendPacket(PacketCreator.enableActions());
             return;
         }
-        Character chr = c.getPlayer();
+        Character player = c.getPlayer();
+        if (player == null) {
+            return;
+        }
         if (!YamlConfig.config.server.ALLOW_CASHSHOP_WORLD_TRANSFER || Server.getInstance().getWorldsSize() <= 1) {
             c.sendPacket(PacketCreator.sendWorldTransferRules(9, c));
             return;
         }
-        int worldTransferError = chr.checkWorldTransferEligibility();
+        int worldTransferError = player.checkWorldTransferEligibility();
         if (worldTransferError != 0) {
             c.sendPacket(PacketCreator.sendWorldTransferRules(worldTransferError, c));
             return;
         }
         try (Connection con = DatabaseConnection.getConnection();
              PreparedStatement ps = con.prepareStatement("SELECT completionTime FROM worldtransfers WHERE characterid=?")) {
-            ps.setInt(1, chr.getId());
+            ps.setInt(1, player.getId());
             ResultSet rs = ps.executeQuery();
             while (rs.next()) {
                 Timestamp completedTimestamp = rs.getTimestamp("completionTime");

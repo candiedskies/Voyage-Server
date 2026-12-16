@@ -36,6 +36,9 @@ public final class OpenFamilyHandler extends AbstractPacketHandler {
             return;
         }
         Character chr = c.getPlayer();
+        if (chr == null) {
+            return;
+        }
         c.sendPacket(PacketCreator.getFamilyInfo(chr.getFamilyEntry()));
     }
 }

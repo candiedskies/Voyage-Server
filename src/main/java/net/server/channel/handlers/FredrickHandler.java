@@ -40,6 +40,9 @@ public class FredrickHandler extends AbstractPacketHandler {
     @Override
     public void handlePacket(InPacket p, Client c) {
         Character chr = c.getPlayer();
+        if (chr == null) {
+            return;
+        }
         byte operation = p.readByte();
 
         switch (operation) {

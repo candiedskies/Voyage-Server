@@ -41,9 +41,11 @@ public final class DenyPartyRequestHandler extends AbstractPacketHandler {
         String[] cname = p.readString().split("PS: ");
 
         Character cfrom = c.getChannelServer().getPlayerStorage().getCharacterByName(cname[cname.length - 1]);
+        Character chr = c.getPlayer();
+        if (chr == null) {
+            return;
+        }
         if (cfrom != null) {
-            Character chr = c.getPlayer();
-
             if (InviteCoordinator.answerInvite(InviteType.PARTY, chr.getId(), cfrom.getPartyId(), false).result == InviteResultType.DENIED) {
                 chr.updatePartySearchAvailability(chr.getParty() == null);
                 cfrom.sendPacket(PacketCreator.partyStatusMessage(reason, chr.getName()));

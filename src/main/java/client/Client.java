@@ -863,7 +863,7 @@ public class Client extends ChannelInboundHandlerAdapter {
 
                 try (ResultSet rs = ps.executeQuery()) {
                     if (!rs.next()) {
-                        throw new RuntimeException("getLoginState - Client AccID: " + getAccID());
+                        return LOGIN_NOTLOGGEDIN;
                     }
 
                     birthday = Calendar.getInstance();

@@ -33,6 +33,10 @@ import java.util.List;
 public final class MovePetHandler extends AbstractMovementPacketHandler {
     @Override
     public final void handlePacket(InPacket p, Client c) {
+        Character player = c.getPlayer();
+        if (player == null) {
+            return;
+        }
         // as the client sends it: the pet's serial (8 bytes; its id the low half), where the path starts, the path
         int petId = (int) p.readLong();
         short startX = p.readShort(), startY = p.readShort();
@@ -46,7 +50,6 @@ public final class MovePetHandler extends AbstractMovementPacketHandler {
         }
         long movementDataLength = p.getPosition() - movementDataStart;
         p.seek(movementDataStart);
-        Character player = c.getPlayer();
         byte slot = player.getPetIndex(petId);
         if (slot == -1) {
             return;

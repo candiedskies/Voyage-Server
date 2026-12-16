@@ -34,9 +34,12 @@ import java.util.Collection;
 public final class MoveSummonHandler extends AbstractMovementPacketHandler {
     @Override
     public final void handlePacket(InPacket p, Client c) {
+        Character player = c.getPlayer();
+        if (player == null) {
+            return;
+        }
         int oid = p.readInt();
         Point startPos = new Point(p.readShort(), p.readShort());
-        Character player = c.getPlayer();
         Collection<Summon> summons = player.getSummonsValues();
         Summon summon = null;
         for (Summon sum : summons) {

@@ -21,6 +21,7 @@
 package net.server.channel.handlers;
 
 import client.Client;
+import client.Character;
 import net.AbstractPacketHandler;
 import net.packet.InPacket;
 import scripting.event.EventInstanceManager;
@@ -34,11 +35,15 @@ public final class WeddingTalkHandler extends AbstractPacketHandler {
 
     @Override
     public final void handlePacket(InPacket p, Client c) {
+        Character player = c.getPlayer();
+        if (player == null) {
+            return;
+        }
         byte action = p.readByte();
         if (action == 1) {
-            EventInstanceManager eim = c.getPlayer().getEventInstance();
+            EventInstanceManager eim = player.getEventInstance();
 
-            if (eim != null && !(c.getPlayer().getId() == eim.getIntProperty("groomId") || c.getPlayer().getId() == eim.getIntProperty("brideId"))) {
+            if (eim != null && !(player.getId() == eim.getIntProperty("groomId") || player.getId() == eim.getIntProperty("brideId"))) {
                 c.sendPacket(WeddingPackets.OnWeddingProgress(false, 0, 0, (byte) 2));
             } else {
                 c.sendPacket(WeddingPackets.OnWeddingProgress(true, 0, 0, (byte) 3));

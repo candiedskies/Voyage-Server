@@ -22,6 +22,7 @@
 package net.server.channel.handlers;
 
 import client.Client;
+import client.Character;
 import net.AbstractPacketHandler;
 import net.packet.InPacket;
 
@@ -29,6 +30,10 @@ public final class PartySearchUpdateHandler extends AbstractPacketHandler {
 
     @Override
     public final void handlePacket(InPacket p, Client c) {
-        c.getWorldServer().getPartySearchCoordinator().unregisterPartyLeader(c.getPlayer());
+        Character player = c.getPlayer();
+        if (player == null) {
+            return;
+        }
+        c.getWorldServer().getPartySearchCoordinator().unregisterPartyLeader(player);
     }
 }

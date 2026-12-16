@@ -44,7 +44,11 @@ public final class BBSOperationHandler extends AbstractPacketHandler {
 
     @Override
     public void handlePacket(InPacket p, Client c) {
-        if (c.getPlayer().getGuildId() < 1) {
+        Character player = c.getPlayer();
+        if (player == null) {
+            return;
+        }
+        if (player.getGuildId() < 1) {
             return;
         }
         byte mode = p.readByte();
@@ -60,7 +64,7 @@ public final class BBSOperationHandler extends AbstractPacketHandler {
                 String text = correctLength(p.readString(), 600);
                 int icon = p.readInt();
                 if (icon >= 0x64 && icon <= 0x6a) {
-                    if (!c.getPlayer().haveItemWithId(5290000 + icon - 0x64, false)) {
+                    if (!player.haveItemWithId(5290000 + icon - 0x64, false)) {
                         return;
                     }
                 } else if (icon < 0 || icon > 3) {

@@ -45,23 +45,26 @@ public final class ItemPickupHandler extends AbstractPacketHandler {
         p.readByte();
         p.readPos(); //cpos
         int oid = p.readInt();
-        Character chr = c.getPlayer();
-        MapObject ob = chr.getMap().getMapObject(oid);
+        Character player = c.getPlayer();
+        if (player == null) {
+            return;
+        }
+        MapObject ob = player.getMap().getMapObject(oid);
         // (a reply on every refusal: the client stays locked until one comes)
         if (ob == null) {
             c.sendPacket(PacketCreator.enableActions());
             return;
         }
 
-        Point charPos = chr.getPosition();
+        Point charPos = player.getPosition();
         Point obPos = ob.getPosition();
         if (Math.abs(charPos.getX() - obPos.getX()) > 800 || Math.abs(charPos.getY() - obPos.getY()) > 600) {
             log.warn("Chr {} tried to pick up an item too far away. Mapid: {}, player pos: {}, object pos: {}",
-                    c.getPlayer().getName(), chr.getMapId(), charPos, obPos);
+                    player.getName(), player.getMapId(), charPos, obPos);
             c.sendPacket(PacketCreator.enableActions());
             return;
         }
 
-        chr.pickupItem(ob);
+        player.pickupItem(ob);
     }
 }

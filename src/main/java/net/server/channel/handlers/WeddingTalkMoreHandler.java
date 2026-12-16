@@ -38,6 +38,9 @@ public final class WeddingTalkMoreHandler extends AbstractPacketHandler {
     @Override
     public final void handlePacket(InPacket p, Client c) {
         Character chr = c.getPlayer();
+        if (chr == null) {
+            return;
+        }
         EventInstanceManager eim = chr.getEventInstance();
         if (eim == null || chr.getMapId() != MapId.CATHEDRAL_WEDDING_ALTAR) {
             return;

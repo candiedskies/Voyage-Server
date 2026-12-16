@@ -61,6 +61,9 @@ public final class GuildOperationHandler extends AbstractPacketHandler {
     @Override
     public void handlePacket(InPacket p, Client c) {
         Character mc = c.getPlayer();
+        if (mc == null) {
+            return;
+        }
         byte type = p.readByte();
         int allianceId = -1;
         switch (type) {

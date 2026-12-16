@@ -39,6 +39,9 @@ public final class MultiChatHandler extends AbstractPacketHandler {
     @Override
     public void handlePacket(InPacket p, Client c) {
         Character player = c.getPlayer();
+        if (player == null) {
+            return;
+        }
         if (player.getAutobanManager().getLastSpam(7) + 200 > currentServerTime()) {
             return;
         }
@@ -51,8 +54,8 @@ public final class MultiChatHandler extends AbstractPacketHandler {
         }
         String chattext = p.readString();
         if (chattext.length() > Byte.MAX_VALUE && !player.isGM()) {
-            AutobanFactory.PACKET_EDIT.alert(c.getPlayer(), c.getPlayer().getName() + " tried to packet edit chats.");
-            log.warn("Chr {} tried to send text with length of {}", c.getPlayer().getName(), chattext.length());
+            AutobanFactory.PACKET_EDIT.alert(player, player.getName() + " tried to packet edit chats.");
+            log.warn("Chr {} tried to send text with length of {}", player.getName(), chattext.length());
             c.disconnect(true, false);
             return;
         }

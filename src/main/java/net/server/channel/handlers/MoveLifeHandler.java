@@ -54,6 +54,9 @@ public final class MoveLifeHandler extends AbstractMovementPacketHandler {
     @Override
     public void handlePacket(InPacket p, Client c) {
         Character player = c.getPlayer();
+        if (player == null) {
+            return;
+        }
         MapleMap map = player.getMap();
 
         if (player.isChangingMaps()) {  // thanks Lame for noticing mob movement shuffle (mob OID on different maps) happening on map transitions

@@ -36,6 +36,9 @@ public class RemoteStoreHandler extends AbstractPacketHandler {
     @Override
     public void handlePacket(InPacket p, Client c) {
         Character chr = c.getPlayer();
+        if (chr == null) {
+            return;
+        }
         HiredMerchant hm = getMerchant(c);
         if (hm != null && hm.isOwner(chr)) {
             if (hm.getChannel() == chr.getClient().getChannel()) {
@@ -51,8 +54,12 @@ public class RemoteStoreHandler extends AbstractPacketHandler {
     }
 
     private static HiredMerchant getMerchant(Client c) {
-        if (c.getPlayer().hasMerchant()) {
-            return c.getWorldServer().getHiredMerchant(c.getPlayer().getId());
+        Character chr = c.getPlayer();
+        if (chr == null) {
+            return null;
+        }
+        if (chr.hasMerchant()) {
+            return c.getWorldServer().getHiredMerchant(chr.getId());
         }
         return null;
     }

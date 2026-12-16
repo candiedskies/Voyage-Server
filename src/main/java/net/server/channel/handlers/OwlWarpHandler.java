@@ -34,19 +34,23 @@ public final class OwlWarpHandler extends AbstractPacketHandler {
 
     @Override
     public final void handlePacket(InPacket p, Client c) {
+        Character chr = c.getPlayer();
+        if (chr == null) {
+            return;
+        }
         int ownerid = p.readInt();
         int mapid = p.readInt();
 
-        if (ownerid == c.getPlayer().getId()) {
+        if (ownerid == chr.getId()) {
             c.sendPacket(PacketCreator.serverNotice(1, "You cannot visit your own shop."));
             return;
         }
 
         HiredMerchant hm = c.getWorldServer().getHiredMerchant(ownerid);   // if both hired merchant and player shop is on the same map
         PlayerShop ps;
-        if (hm == null || hm.getMapId() != mapid || !hm.hasItem(c.getPlayer().getOwlSearch())) {
+        if (hm == null || hm.getMapId() != mapid || !hm.hasItem(chr.getOwlSearch())) {
             ps = c.getWorldServer().getPlayerShop(ownerid);
-            if (ps == null || ps.getMapId() != mapid || !ps.hasItem(c.getPlayer().getOwlSearch())) {
+            if (ps == null || ps.getMapId() != mapid || !ps.hasItem(chr.getOwlSearch())) {
                 if (hm == null && ps == null) {
                     c.sendPacket(PacketCreator.getOwlMessage(1));
                 } else {
@@ -58,11 +62,11 @@ public final class OwlWarpHandler extends AbstractPacketHandler {
             if (ps.isOpen()) {
                 if (GameConstants.isFreeMarketRoom(mapid)) {
                     if (ps.getChannel() == c.getChannel()) {
-                        c.getPlayer().changeMap(mapid);
+                        chr.changeMap(mapid);
 
                         if (ps.isOpen()) {   //change map has a delay, must double check
-                            if (!ps.visitShop(c.getPlayer())) {
-                                if (!ps.isBanned(c.getPlayer().getName())) {
+                            if (!ps.visitShop(chr)) {
+                                if (!ps.isBanned(chr.getName())) {
                                     c.sendPacket(PacketCreator.getOwlMessage(2));
                                 } else {
                                     c.sendPacket(PacketCreator.getOwlMessage(17));
@@ -86,12 +90,12 @@ public final class OwlWarpHandler extends AbstractPacketHandler {
             if (hm.isOpen()) {
                 if (GameConstants.isFreeMarketRoom(mapid)) {
                     if (hm.getChannel() == c.getChannel()) {
-                        c.getPlayer().changeMap(mapid);
+                        chr.changeMap(mapid);
 
                         if (hm.isOpen()) {   //change map has a delay, must double check
-                            if (hm.addVisitor(c.getPlayer())) {
-                                c.sendPacket(PacketCreator.getHiredMerchant(c.getPlayer(), hm, false));
-                                c.getPlayer().setHiredMerchant(hm);
+                            if (hm.addVisitor(chr)) {
+                                c.sendPacket(PacketCreator.getHiredMerchant(chr, hm, false));
+                                chr.setHiredMerchant(hm);
                             } else {
                                 //c.sendPacket(PacketCreator.serverNotice(1, hm.getOwner() + "'s merchant is full. Wait awhile before trying again."));
                                 c.sendPacket(PacketCreator.getOwlMessage(2));

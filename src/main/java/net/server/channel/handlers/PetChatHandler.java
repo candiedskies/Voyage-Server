@@ -22,6 +22,7 @@
 package net.server.channel.handlers;
 
 import client.Client;
+import client.Character;
 import client.autoban.AutobanFactory;
 import net.AbstractPacketHandler;
 import net.packet.InPacket;
@@ -35,24 +36,28 @@ public final class PetChatHandler extends AbstractPacketHandler {
 
     @Override
     public void handlePacket(InPacket p, Client c) {
+        Character player = c.getPlayer();
+        if (player == null) {
+            return;
+        }
         int petId = p.readInt();
         p.readInt();
         // as the client sends it: the kind (0 a command's answer, 1 food's, 2 repeating its owner), then the action
         // (0 under 9, else the pet's own action, 9 and up)
         byte type = p.readByte();
         int act = p.readByte();
-        byte pet = c.getPlayer().getPetIndex(petId);
+        byte pet = player.getPetIndex(petId);
         if ((pet < 0 || pet > 3) || act < 0) {
             return;
         }
         String text = p.readString();
         if (text.length() > Byte.MAX_VALUE) {
-            AutobanFactory.PACKET_EDIT.alert(c.getPlayer(), c.getPlayer().getName() + " tried to packet edit with pets.");
-            log.warn("Chr {} tried to send text with length of {}", c.getPlayer().getName(), text.length());
+            AutobanFactory.PACKET_EDIT.alert(player, player.getName() + " tried to packet edit with pets.");
+            log.warn("Chr {} tried to send text with length of {}", player.getName(), text.length());
             c.disconnect(true, false);
             return;
         }
-        c.getPlayer().getMap().broadcastMessage(c.getPlayer(), PacketCreator.petChat(c.getPlayer().getId(), pet, type, act, text, PacketCreator.petQuoteRing(c.getPlayer(), pet)), true);
+        player.getMap().broadcastMessage(player, PacketCreator.petChat(player.getId(), pet, type, act, text, PacketCreator.petQuoteRing(player, pet)), true);
         ChatLogger.log(c, "Pet", text);
     }
 }

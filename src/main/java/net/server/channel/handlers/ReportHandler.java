@@ -41,15 +41,19 @@ import java.time.Instant;
  */
 public final class ReportHandler extends AbstractPacketHandler {
     public final void handlePacket(InPacket p, Client c) {
+        Character player = c.getPlayer();
+        if (player == null) {
+            return;
+        }
         int type = p.readByte(); //00 = Illegal program claim, 01 = Conversation claim
         String victim = p.readString();
         int reason = p.readByte();
         String description = p.readString();
         if (type == 0) {
-            if (c.getPlayer().getPossibleReports() > 0) {
-                if (c.getPlayer().getMeso() > 299) {
-                    c.getPlayer().decreaseReports();
-                    c.getPlayer().gainMeso(-300, true);
+            if (player.getPossibleReports() > 0) {
+                if (player.getMeso() > 299) {
+                    player.decreaseReports();
+                    player.gainMeso(-300, true);
                 } else {
                     c.sendPacket(PacketCreator.reportResponse((byte) 4));
                     return;
@@ -59,25 +63,25 @@ public final class ReportHandler extends AbstractPacketHandler {
                 return;
             }
             Server.getInstance().broadcastGMMessage(c.getWorld(), PacketCreator.serverNotice(6, victim + " was reported for: " + description));
-            addReport(c.getPlayer().getId(), Character.getIdByName(victim), 0, description, "");
+            addReport(player.getId(), Character.getIdByName(victim), 0, description, "");
         } else if (type == 1) {
             String chatlog = p.readString();
             if (chatlog == null) {
                 return;
             }
-            if (c.getPlayer().getPossibleReports() > 0) {
-                if (c.getPlayer().getMeso() > 299) {
-                    c.getPlayer().decreaseReports();
-                    c.getPlayer().gainMeso(-300, true);
+            if (player.getPossibleReports() > 0) {
+                if (player.getMeso() > 299) {
+                    player.decreaseReports();
+                    player.gainMeso(-300, true);
                 } else {
                     c.sendPacket(PacketCreator.reportResponse((byte) 4));
                     return;
                 }
             }
             Server.getInstance().broadcastGMMessage(c.getWorld(), PacketCreator.serverNotice(6, victim + " was reported for: " + description));
-            addReport(c.getPlayer().getId(), Character.getIdByName(victim), reason, description, chatlog);
+            addReport(player.getId(), Character.getIdByName(victim), reason, description, chatlog);
         } else {
-            Server.getInstance().broadcastGMMessage(c.getWorld(), PacketCreator.serverNotice(6, c.getPlayer().getName() + " is probably packet editing. Got unknown report type, which is impossible."));
+            Server.getInstance().broadcastGMMessage(c.getWorld(), PacketCreator.serverNotice(6, player.getName() + " is probably packet editing. Got unknown report type, which is impossible."));
         }
     }
 
