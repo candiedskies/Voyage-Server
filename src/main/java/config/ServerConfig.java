@@ -29,6 +29,7 @@ public class ServerConfig {
     public long RANKING_INTERVAL;
     public long COUPON_INTERVAL;
     public long UPDATE_INTERVAL;
+    public long AUTOSAVE_INTERVAL;
 
     public boolean ENABLE_PIC;
     public boolean ENABLE_PIN;

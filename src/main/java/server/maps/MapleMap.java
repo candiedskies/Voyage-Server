@@ -91,6 +91,7 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Random;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.Lock;
@@ -106,8 +107,14 @@ public class MapleMap {
     private static final Logger log = LoggerFactory.getLogger(MapleMap.class);
     private static final List<MapObjectType> rangedMapobjectTypes = Arrays.asList(MapObjectType.SHOP, MapObjectType.ITEM, MapObjectType.NPC, MapObjectType.MONSTER, MapObjectType.DOOR, MapObjectType.SUMMON, MapObjectType.REACTOR);
     private static final Map<Integer, Pair<Integer, Integer>> dropBoundsCache = new HashMap<>(100);
+    private static final int TYPE_COUNT = MapObjectType.values().length;
 
     private final Map<Integer, MapObject> mapobjects = new LinkedHashMap<>();
+    private final MapObjectTypeSet[] objectsByType = new MapObjectTypeSet[TYPE_COUNT];
+
+    private static final class MapObjectTypeSet {
+        private final Set<MapObject> objects = Collections.newSetFromMap(new ConcurrentHashMap<>());
+    }
     private final Set<Integer> selfDestructives = new LinkedHashSet<>();
     private final Collection<SpawnPoint> monsterSpawn = Collections.synchronizedList(new LinkedList<>());
     private final Collection<SpawnPoint> allMonsterSpawn = Collections.synchronizedList(new LinkedList<>());
@@ -207,6 +214,10 @@ public class MapleMap {
         final ReadWriteLock objectLock = new ReentrantReadWriteLock(true);
         objectRLock = objectLock.readLock();
         objectWLock = objectLock.writeLock();
+
+        for (MapObjectType type : MapObjectType.values()) {
+            objectsByType[type.ordinal()] = new MapObjectTypeSet();
+        }
 
         aggroMonitor = new MonsterAggroCoordinator();
     }
@@ -381,6 +392,7 @@ public class MapleMap {
         objectWLock.lock();
         try {
             this.mapobjects.put(pnpcobject.getObjectId(), pnpcobject);
+            objectsByType[MapObjectType.PLAYER_NPC.ordinal()].objects.add(pnpcobject);
         } finally {
             objectWLock.unlock();
         }
@@ -393,6 +405,7 @@ public class MapleMap {
         try {
             mapobject.setObjectId(curOID);
             this.mapobjects.put(curOID, mapobject);
+            objectsByType[mapobject.getType().ordinal()].objects.add(mapobject);
         } finally {
             objectWLock.unlock();
         }
@@ -421,6 +434,7 @@ public class MapleMap {
         try {
             mapobject.setObjectId(curOID);
             this.mapobjects.put(curOID, mapobject);
+            objectsByType[mapobject.getType().ordinal()].objects.add(mapobject);
             for (Character chr : characters) {
                 if (condition == null || condition.canSpawn(chr)) {
                     if (chr.getPosition().distanceSq(mapobject.getPosition()) <= getRangedDistance()) {
@@ -484,7 +498,10 @@ public class MapleMap {
     public void removeMapObject(int num) {
         objectWLock.lock();
         try {
-            this.mapobjects.remove(num);
+            MapObject obj = this.mapobjects.remove(num);
+            if (obj != null) {
+                objectsByType[obj.getType().ordinal()].objects.remove(obj);
+            }
         } finally {
             objectWLock.unlock();
         }
@@ -1709,6 +1726,7 @@ public class MapleMap {
                     broadcastMessage(PacketCreator.removeNPC(obj.getObjectId()));
 
                     this.mapobjects.remove(obj.getObjectId());
+                    objectsByType[obj.getType().ordinal()].objects.remove(obj);
                 }
             }
         } finally {
@@ -2465,6 +2483,7 @@ public class MapleMap {
         objectWLock.lock();
         try {
             this.mapobjects.put(chr.getObjectId(), chr);
+            objectsByType[MapObjectType.PLAYER.ordinal()].objects.add(chr);
         } finally {
             objectWLock.unlock();
         }
@@ -2931,6 +2950,7 @@ public class MapleMap {
                         objectWLock.lock();
                         try {
                             mapobjects.remove(o.getObjectId());
+                            objectsByType[o.getType().ordinal()].objects.remove(o);
                         } finally {
                             objectWLock.unlock();
                         }
@@ -2961,11 +2981,11 @@ public class MapleMap {
     }
 
     public List<MapObject> getMapObjectsInRange(Point from, double rangeSq, List<MapObjectType> types) {
-        List<MapObject> ret = new LinkedList<>();
+        List<MapObject> ret = new ArrayList<>();
         objectRLock.lock();
         try {
-            for (MapObject l : mapobjects.values()) {
-                if (types.contains(l.getType())) {
+            for (MapObjectType type : types) {
+                for (MapObject l : objectsByType[type.ordinal()].objects) {
                     if (from.distanceSq(l.getPosition()) <= rangeSq) {
                         ret.add(l);
                     }
@@ -2978,11 +2998,11 @@ public class MapleMap {
     }
 
     public List<MapObject> getMapObjectsInBox(Rectangle box, List<MapObjectType> types) {
-        List<MapObject> ret = new LinkedList<>();
+        List<MapObject> ret = new ArrayList<>();
         objectRLock.lock();
         try {
-            for (MapObject l : mapobjects.values()) {
-                if (types.contains(l.getType())) {
+            for (MapObjectType type : types) {
+                for (MapObject l : objectsByType[type.ordinal()].objects) {
                     if (box.contains(l.getPosition())) {
                         ret.add(l);
                     }
