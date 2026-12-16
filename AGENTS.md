@@ -26,7 +26,7 @@ This file is for another agent or operator checking the server. It records the c
 ### Why the old 2.30 GB was not a leak
 
 - Commit `b40ebc60` set `-Xms1g -Xmx2g -XX:-ZProactive` and MySQL `--innodb-buffer-pool-size=1G`.
-- The JVM heap is a memfd (`memfd:java_heap`); the committed 1 GB counted as shmem. With ZProactive off, ZGC did not return idle heap; the live heap was only ~258 MB (250 MB after a full GC now).
+- The JVM heap is a memfd (`memfd:java_heap`); the committed 1 GB counted as shmem. With ZProactive off, ZGC did not return idle heap; the live heap was only ~258 MB (~240 MB after a full GC now).
 - MySQL's 1 GB pool left ~600 MB RSS. Together with page cache, `docker stats` read ~2.30 GB. The committed heap is not the same as live data.
 
 ## 3. The memory fix (what changed)
@@ -36,8 +36,8 @@ This file is for another agent or operator checking the server. It records the c
 - `docker-compose.yml:21-25`: limit **3 GiB** (was 5 GiB); the comment says 768 MiB heap + 384 MiB MySQL pool + overhead.
 - `docker-compose.yml:33-34`: comment that `config.yaml`/`scripts` need a restart, but `docker/start.sh` is baked and needs a rebuild.
 - `Dockerfile:20`: `COPY docker/start.sh /opt/start.sh`; line 25 is the ENTRYPOINT. The running image's `/opt/start.sh` matches the source.
-- Why these numbers: live heap after forced GC is ~250 MB; 384 MB initial is close to live, 768 MB max is headroom; ZGC with ZProactive gives memory back when idle. 384 MB MySQL pool is generous for a voyage schema with ~7 MB of tables (`/var/lib/mysql` is 655 MB only because of system/undo/binlogs). 3 GiB is a guardrail with headroom, not a target.
-- Why not 400 MB: live heap is ~250-304 MB; JVM native overhead (Metaspace, code cache, threads, direct buffers) is ~400 MB; MySQL is ~380 MB with its pool; page cache is another ~450-530 MB. `docker stats` includes page cache, which is reclaimable; use anon/shmem and `MemAvailable` for real pressure. The old 400 MB figure was likely the JVM heap cap or an early-startup measurement, not the whole container.
+- Why these numbers: live heap after forced GC is ~240 MB; 384 MB initial is close to live, 768 MB max is headroom; ZGC with ZProactive gives memory back when idle. 384 MB MySQL pool is generous for a voyage schema with ~7 MB of tables (`/var/lib/mysql` is 655 MB only because of system/undo/binlogs). 3 GiB is a guardrail with headroom, not a target.
+- Why not 400 MB: live heap is ~240-304 MB; JVM native overhead (Metaspace, code cache, threads, direct buffers) is ~400 MB; MySQL is ~380 MB with its pool; page cache is another ~450-530 MB. `docker stats` includes page cache, which is reclaimable; use anon/shmem and `MemAvailable` for real pressure. The old 400 MB figure was likely the JVM heap cap or an early-startup measurement, not the whole container.
 
 ## 4. Verification (copy-paste; expect these)
 
@@ -45,7 +45,7 @@ This file is for another agent or operator checking the server. It records the c
 # Container memory: ~1.2 GiB / 3 GiB, not 2.3 GB
 docker stats --no-stream voyage-server
 
-# JVM heap: ZHeap used ~245-350M, capacity ~384-408M, max 768M; ZGC generational; no -XX:-ZProactive
+# JVM heap: ZHeap used ~240-350M, capacity ~384-408M, max 768M; ZGC generational; no -XX:-ZProactive
 docker exec voyage-server sh -c 'PID=$(jcmd -l | grep "voyage-server.jar" | head -1 | cut -d" " -f1); jcmd "$PID" GC.run; sleep 6; jcmd "$PID" GC.heap_info; jcmd "$PID" VM.flags | grep -E "UseZGC|ZGenerational|ZProactive|InitialHeapSize|MaxHeapSize"'
 
 # MySQL pool: 384.0000; max_connections 100
@@ -61,7 +61,7 @@ docker exec voyage-server sh -c 'cat /opt/start.sh' | diff -u docker/start.sh -
 grep -E 'MemAvailable|Shmem|AnonPages' /proc/meminfo
 ```
 
-Expected: `docker stats` ~1.14-1.21 GiB / 3 GiB; ZHeap used ~245-350 MB, capacity ~384-408 MB, max 768 MB; `InitialHeapSize 402653184`, `MaxHeapSize 805306368`; MySQL pool 384.0000; server online; `/opt/start.sh` diff empty; host `MemAvailable` ~2.7 GB and `Shmem` ~600-700 MB.
+Expected: `docker stats` ~1.14-1.21 GiB / 3 GiB; ZHeap used ~240-350 MB, capacity ~384-408 MB, max 768 MB; `InitialHeapSize 402653184`, `MaxHeapSize 805306368`; MySQL pool 384.0000; server online; `/opt/start.sh` diff empty; host `MemAvailable` ~2.7 GB and `Shmem` ~600-700 MB.
 
 If the server is back at ~2.3 GB:
 
@@ -112,13 +112,13 @@ The memory fix touches only `docker/start.sh` and `docker-compose.yml`. Do not c
 ## 9. Optional next step (not applied)
 
 - Lower the MySQL pool from 384M to 256M (voyage tables ~7 MB) would save ~100 MB. It requires editing `docker/start.sh`, rebuilding, recreating, and re-running section 4. 384M is the current safe balance.
-- The heap cannot go much below ~250 MB live plus native overhead; 768M max is headroom. If you need lower, measure live heap and consider 256m/512m only after checking GC/live data.
+- The heap cannot go much below ~240 MB live plus native overhead; 768M max is headroom. If you need lower, measure live heap and consider 256m/512m only after checking GC/live data.
 
 ## 10. Quick checklist for another agent
 
 1. `git status` clean; `git log --oneline 86663af1..origin/main` shows `25ff5c3a` and the AGENTS.md docs commits, not `b40ebc60`; `git ls-remote origin main` equals `git rev-parse HEAD`.
 2. `docker stats voyage-server` ~1.2 GiB / 3 GiB.
-3. JVM ZHeap ~245-350M used / ~384-408M committed / 768M max; ZGC generational; no `-XX:-ZProactive`.
+3. JVM ZHeap ~240-350M used / ~384-408M committed / 768M max; ZGC generational; no `-XX:-ZProactive`.
 4. MySQL buffer pool 384M; max connections 100.
 5. Server log: online, world 0 loaded, DB up to date.
 6. `/opt/start.sh` identical to `docker/start.sh`.
