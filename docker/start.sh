@@ -5,7 +5,10 @@
 set -u
 
 # MySQL, through its image's own start script, which sets an empty data folder up first (MYSQL_DATABASE).
-docker-entrypoint.sh mysqld > >(sed -u 's/^/[database] /') 2>&1 &
+# Tuned for 8 GiB host: 1 GiB buffer pool, 256M log files, relaxed flush for throughput.
+docker-entrypoint.sh mysqld --innodb-buffer-pool-size=1G --max-connections=100 \
+  --innodb-log-file-size=256M --innodb-flush-log-at-trx-commit=2 \
+  > >(sed -u 's/^/[database] /') 2>&1 &
 db=$!
 game=
 
@@ -24,8 +27,24 @@ until mysqladmin ping -h 127.0.0.1 --silent >/dev/null 2>&1; do
   sleep 1
 done
 
+# JVM tuned for 8 GiB host: 4 GiB max heap, ZGC with generational, string deduplication.
+# GC logs to /opt/server/logs/gc.log (rotated 5x10M).
+mkdir -p /opt/server/logs
+# HikariCP pool sizing (picked up by ServerConfig via env var fallback).
+export HIKARI_MAXIMUMPOOLSIZE=50
+export HIKARI_MINIMUMIDLE=10
+export HIKARI_CONNECTIONTIMEOUT=30000
+export HIKARI_IDLETIMEOUT=600000
+export HIKARI_MAXLIFETIME=1800000
+JVM_OPTS=(
+  -Xms2g -Xmx4g
+  -XX:+UseZGC -XX:+ZGenerational -XX:-ZProactive
+  -XX:+UnlockExperimentalVMOptions -XX:+UseStringDeduplication
+  -Xlog:gc*:file=/opt/server/logs/gc.log:time,uptime:filecount=5,filesize=10m
+)
+
 while :; do
-  java -jar /opt/server/voyage-server.jar &
+  java "${JVM_OPTS[@]}" -jar /opt/server/voyage-server.jar &
   game=$!
   wait "$game"
   code=$?
