@@ -18,11 +18,11 @@ services:
       - "127.0.0.1:3307:3306"
     # Time to shut down cleanly: the game server first (it saves), then the database.
     stop_grace_period: 90s
-    # Memory limit: 5 GiB (4 GiB JVM heap + 1 GiB MySQL buffer pool + overhead).
+    # Memory limit: 3 GiB (768 MiB JVM heap + 384 MiB MySQL buffer pool + overhead).
     deploy:
       resources:
         limits:
-          memory: 5g
+          memory: 3g
     # Log rotation: keep last 5 files, 10 MB each.
     logging:
       driver: json-file
@@ -30,7 +30,8 @@ services:
         max-size: "10m"
         max-file: "5"
     volumes:
-      # Settings and scripts are read when the server starts: a change takes a restart, not a rebuild.
+      # config.yaml and scripts are read when the server starts (restart, not rebuild).
+      # docker/start.sh is baked into the image, so changing it needs a rebuild.
       - ./config.yaml:/opt/server/config.yaml
       - ./scripts:/opt/server/scripts
       # The game data: the assets folder the Voyage extractor made, with its customs folder inside.
