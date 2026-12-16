@@ -116,7 +116,7 @@ The memory fix touches only `docker/start.sh` and `docker-compose.yml`. Do not c
 
 ## 10. Quick checklist for another agent
 
-1. `git status` clean; `git log --oneline origin/main..HEAD` shows `25ff5c3a` and the AGENTS.md docs commits, not `b40ebc60`.
+1. `git status` clean; `git log --oneline 86663af1..origin/main` shows `25ff5c3a` and the AGENTS.md docs commits, not `b40ebc60`; `git ls-remote origin main` equals `git rev-parse HEAD`.
 2. `docker stats voyage-server` ~1.2 GiB / 3 GiB.
 3. JVM ZHeap ~245-350M used / ~384-408M committed / 768M max; ZGC generational; no `-XX:-ZProactive`.
 4. MySQL buffer pool 384M; max connections 100.
