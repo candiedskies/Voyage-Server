@@ -17,7 +17,7 @@ This file is for another agent or operator checking the server. It records the c
 - `main`: fix commit `25ff5c3a` on top of `86663af1` (origin/main). Working tree clean after the AGENTS.md commit.
 - Image: `voyage-server:latest`; `/opt/start.sh` is byte-identical to `docker/start.sh` (verified).
 - Server online: log line `The Voyage server is now online after 5536 ms.`; world 0 loaded; admin page live on 8585; DB `Database is up to date, no changesets to execute.`
-- Live memory (before a forced GC): `docker stats` **1.164 GiB / 3 GiB (38.79%)**. After `GC.run`: cgroup `memory.current` **1,274,675,200 bytes**; JVM `ZHeap used 250M, capacity 408M, max capacity 768M`; Metaspace used 69,019K / committed 69,632K; class space used 7,459K / committed 7,744K.
+- Live memory: `docker stats` **1.14 GiB / 3 GiB (38.01%)** at the latest check (an earlier reading was 1.164 GiB / 3 GiB); the cgroup `memory.current` was **1,274,675,200 bytes** at that earlier check, including page cache. After a forced `GC.run`: JVM `ZHeap used 248M, capacity 384M, max capacity 768M`; Metaspace used 69,127K / committed 69,696K; class space used 7,471K / committed 7,744K.
 - MySQL: `@@innodb_buffer_pool_size` **384.0000 MiB**, `@@max_connections` **100**.
 - Host at the same check: `MemAvailable 2,710,824 kB`, `AnonPages 2,962,608 kB`, `Shmem 624,176 kB`.
 - Other services (separate projects): `voyage-bots` ~209.3 MiB, `voyage-client` ~119.9 MiB, `voyage-editor` ~16.49 MiB. They are not the cause of the old 2.30 GB server reading. The four Voyage containers total ~1.51 GiB.
@@ -45,8 +45,8 @@ This file is for another agent or operator checking the server. It records the c
 # Container memory: ~1.2 GiB / 3 GiB, not 2.3 GB
 docker stats --no-stream voyage-server
 
-# JVM heap: ZHeap used ~250-350M, capacity ~408M, max 768M; ZGC generational; no -XX:-ZProactive
-docker exec voyage-server sh -c 'PID=$(jcmd -l | awk "/voyage-server.jar/{print $1; exit}"); jcmd $PID GC.run; sleep 6; jcmd $PID GC.heap_info; jcmd $PID VM.flags | grep -E "UseZGC|ZGenerational|ZProactive|InitialHeapSize|MaxHeapSize"'
+# JVM heap: ZHeap used ~245-350M, capacity ~384-408M, max 768M; ZGC generational; no -XX:-ZProactive
+docker exec voyage-server sh -c 'PID=$(jcmd -l | grep "voyage-server.jar" | head -1 | cut -d" " -f1); jcmd "$PID" GC.run; sleep 6; jcmd "$PID" GC.heap_info; jcmd "$PID" VM.flags | grep -E "UseZGC|ZGenerational|ZProactive|InitialHeapSize|MaxHeapSize"'
 
 # MySQL pool: 384.0000; max_connections 100
 docker exec voyage-server sh -c 'mysql -uroot -e "SELECT @@innodb_buffer_pool_size/1048576 AS pool_mb, @@max_connections AS max_conn;"'
@@ -61,7 +61,7 @@ docker exec voyage-server sh -c 'cat /opt/start.sh' | diff -u docker/start.sh -
 grep -E 'MemAvailable|Shmem|AnonPages' /proc/meminfo
 ```
 
-Expected: `docker stats` ~1.16-1.21 GiB / 3 GiB; ZHeap used ~250-350 MB, capacity ~408 MB, max 768 MB; `InitialHeapSize 402653184`, `MaxHeapSize 805306368`; MySQL pool 384.0000; server online; `/opt/start.sh` diff empty; host `MemAvailable` ~2.7 GB and `Shmem` ~600-700 MB.
+Expected: `docker stats` ~1.14-1.21 GiB / 3 GiB; ZHeap used ~245-350 MB, capacity ~384-408 MB, max 768 MB; `InitialHeapSize 402653184`, `MaxHeapSize 805306368`; MySQL pool 384.0000; server online; `/opt/start.sh` diff empty; host `MemAvailable` ~2.7 GB and `Shmem` ~600-700 MB.
 
 If the server is back at ~2.3 GB:
 
@@ -96,7 +96,7 @@ The memory fix touches only `docker/start.sh` and `docker-compose.yml`. Do not c
 ## 7. History / push hygiene
 
 - Bad commit `b40ebc60` ("Cap voyage-server heap at 2g with 1g initial") is **not on origin/main**. It was local-only and superseded by `25ff5c3a`.
-- Clean history: `86663af1` (origin/main) -> `25ff5c3a` (memory fix) -> HEAD (AGENTS.md docs commit). The old 2G commits are in the local backup/reflog only; do not push them. A local `backup-before-rebase` branch may point at the superseded `791bc607`; it is not pushed and should be deleted/ignored.
+- Clean history: `86663af1` (origin/main) -> `25ff5c3a` (memory fix) -> HEAD (AGENTS.md docs commits). The old 2G commits are in the local backup/reflog only; do not push them. A local `backup-before-rebase` branch may point at the superseded `791bc607`; it is not pushed and should be deleted/ignored.
 - If you see `b40ebc60` or `791bc607` on the remote, stop; the history is contaminated. Rebase/squash onto `86663af1` before merging.
 - Commit messages are imperative; no secrets. The current fix commit: `25ff5c3a Lower voyage-server memory ceilings; let ZGC shrink the heap`.
 - Push with `git push origin main`; do not use `--force` unless you have verified the remote and intended the history rewrite.
@@ -116,9 +116,9 @@ The memory fix touches only `docker/start.sh` and `docker-compose.yml`. Do not c
 
 ## 10. Quick checklist for another agent
 
-1. `git status` clean; `git log --oneline origin/main..HEAD` shows `25ff5c3a` and the docs commit, not `b40ebc60`.
+1. `git status` clean; `git log --oneline origin/main..HEAD` shows `25ff5c3a` and the AGENTS.md docs commits, not `b40ebc60`.
 2. `docker stats voyage-server` ~1.2 GiB / 3 GiB.
-3. JVM ZHeap ~250-350M used / ~408M committed / 768M max; ZGC generational; no `-XX:-ZProactive`.
+3. JVM ZHeap ~245-350M used / ~384-408M committed / 768M max; ZGC generational; no `-XX:-ZProactive`.
 4. MySQL buffer pool 384M; max connections 100.
 5. Server log: online, world 0 loaded, DB up to date.
 6. `/opt/start.sh` identical to `docker/start.sh`.
