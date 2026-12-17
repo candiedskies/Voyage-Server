@@ -341,7 +341,7 @@ public class Server {
         wldRLock.lock();
         try {
             log.debug("Worlds: {}", worlds);
-            log.debug("Channels: {}", channels);
+            log.debug("Channels configured for {} worlds", channels.size());
             log.debug("World recommended list: {}", worldRecommendedList);
             log.debug("---------------------");
         } finally {
