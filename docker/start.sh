@@ -5,9 +5,9 @@
 set -u
 
 # MySQL, through its image's own start script, which sets an empty data folder up first (MYSQL_DATABASE).
-# Tuned for 8 GiB host: 384M buffer pool, 256M log files, relaxed flush for throughput.
+# Tuned for 8 GiB host: 384M buffer pool, 512M redo log capacity, relaxed flush for throughput.
 docker-entrypoint.sh mysqld --innodb-buffer-pool-size=384M --max-connections=100 \
-  --innodb-log-file-size=256M --innodb-flush-log-at-trx-commit=2 \
+  --innodb-redo-log-capacity=512M --innodb-flush-log-at-trx-commit=2 \
   > >(sed -u 's/^/[database] /') 2>&1 &
 db=$!
 game=

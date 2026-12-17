@@ -171,7 +171,7 @@ server:
     ADMIN_PORT: 0                       #The admin page's port: how the server is doing, who is playing, a notice to everyone, restart, the settings, the console. 0 leaves it off.
     ADMIN_HOST: "0.0.0.0"               #The address the admin page listens on.
     ADMIN_PASSWORD: ""                  #The admin page's password, and the admin account's ("admin", made on the first start of a database that has none). Without one the page stays off and no admin account is made. The ADMIN_PORT and ADMIN_PASSWORD environment variables win when they are set.
-    BOT_API_KEY: "78da95eee3dbcfdb5e2840710f3818d28db68ef545fdbaf978f99d75e6f79b2a"                     #The bot service's key (voyage-bots), sent in the X-Voyage-Bot-Key header to the admin port's /api/bots routes. Empty: bot accounts can't log in. The BOT_API_KEY environment variable wins when it is set.
+    BOT_API_KEY: ""                  # Set BOT_API_KEY through the environment; do not store credentials here.
 
     #Login Configuration
     WORLDS: 1                           #Initial number of worlds on the server.
@@ -204,9 +204,9 @@ server:
     LOGIN_ATTEMPT_DURATION: 120         #Period in seconds the login attempt remains registered on the system.
 
     #Ip Configuration
-    HOST: 174.163.218.154                 #WAN IPv4 address
-    LANHOST: 10.0.0.230             #LAN IPv4 address
-    LOCALHOST: 127.0.0.1            #Loopback IPv4 address
+    HOST: "127.0.0.1"                 # Advertised address; set per deployment in config.yaml or VOYAGE_HOST.
+    LANHOST: ""                      # Optional LAN address; defaults to HOST or VOYAGE_LANHOST.
+    LOCALHOST: "127.0.0.1"            # Address advertised to loopback clients.
     GMSERVER: false
 
     #Other configuration
@@ -343,7 +343,7 @@ server:
     INSTANT_NAME_CHANGE: false              #Whether or not to wait for server restart to apply name changes. Does on reconnect otherwise (requires queries on every login).
 
     #Dangling Items/Locks Configuration
-    ITEM_EXPIRE_TIME: 120000    # (3 * 60 * 1000) Time before items start disappearing. Recommended to be set up to 3 minutes.
+    ITEM_EXPIRE_TIME: 120000    # (2 * 60 * 1000) Time before items start disappearing.
     KITE_EXPIRE_TIME: 3600000   # (60 * 60 * 1000) Time before kites (cash item) disappears.
     ITEM_MONITOR_TIME: 300000    # (5 * 60 * 1000) Interval between item monitoring tasks on maps, which checks for dangling (null) item objects on the map item history.
     LOCK_MONITOR_TIME: 30000        # (30 * 1000) Waiting time for a lock to be released. If it reaches timeout, a critical server deadlock has made present.

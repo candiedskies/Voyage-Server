@@ -8257,7 +8257,15 @@ public class Character extends AbstractCharacterObject {
                         ps.executeBatch();
                     }
                 }
-                
+
+                try (PreparedStatement ps = con.prepareStatement("UPDATE accounts SET nxCredit = nxCredit + ? WHERE id = ?")) {
+                    ps.setInt(1, 20000);
+                    ps.setInt(2, accountid);
+                    if (ps.executeUpdate() != 1) {
+                        throw new SQLException("Could not grant starting NX: account row was not updated");
+                    }
+                }
+
                 con.commit();
                 return true;
             } catch (Exception e) {

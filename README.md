@@ -147,7 +147,7 @@ It listens on 8484 (login) and 7575-7577 (world 1's channels), the admin page on
 
 <br />
 
-Make a MySQL 8 database called `voyage` and a user for it, and put them in `config.yaml` (`DB_HOST`, `DB_URL_FORMAT`, `DB_USER`, `DB_PASS`). The server makes its tables on the first start. Set `ASSETS_PATH` in `config.yaml` to the assets folder, and `ADMIN_PORT` and `ADMIN_PASSWORD` for the admin page and the admin account.
+Make a MySQL 8 database called `voyage` and a user for it, and put them in `config.yaml` (`DB_HOST`, `DB_URL_FORMAT`, `DB_USER`, `DB_PASS`). The server makes its tables on the first start. Set `ASSETS_PATH` in `config.yaml` to the assets folder, and `ADMIN_PORT` and `ADMIN_PASSWORD` for the admin page and the admin account. Set `HOST` to the address clients can reach; `LANHOST` can be set separately for LAN clients. The `VOYAGE_HOST`, `VOYAGE_LANHOST`, and `VOYAGE_LOCALHOST` environment variables override those values.
 
 ```sh
 ./mvnw package -Dmaven.test.skip     # mvnw.cmd on Windows
@@ -169,11 +169,17 @@ Point Voyage-Client at this machine: in its `conf/client.conf`, `Relay.Servers =
 | `.env` | `VOYAGE_ASSETS` | `../voyage-assets` | The assets folder, mounted into the container |
 | `.env` | `VOYAGE_ADMIN_PASSWORD` | (none) | The admin page's password, and the admin account's when it is first made; without it the page stays off and no admin account is made |
 | `.env` | `VOYAGE_ADMIN_PORT` | `8585` | The admin page's port on this machine |
-| `.env` | `VOYAGE_BOT_API_KEY` | (none) | The key [Voyage-Bots](https://github.com/comcad/Voyage-Bots) uses on the admin port (give it the same one); without it bot accounts can't log in (`BOT_API_KEY` in `config.yaml` without Docker) |
+| `.env` | `VOYAGE_BOT_API_KEY` | (none) | The key [Voyage-Bots](https://github.com/comcad/Voyage-Bots) uses on the admin port (give it the same one); without it bot accounts can't log in |
+| `.env` | `VOYAGE_HOST` | config value (`127.0.0.1`) | Address advertised to clients outside the server machine |
+| `.env` | `VOYAGE_LANHOST` | `VOYAGE_HOST` / config value | Optional address advertised to LAN clients |
+| `.env` | `VOYAGE_LOCALHOST` | config value (`127.0.0.1`) | Address advertised to clients on the same machine |
 | `config.yaml` | `ASSETS_PATH` | `"../voyage-assets"` | The assets folder when running without Docker (the `ASSETS_PATH` environment variable wins) |
 | `config.yaml` | `ADMIN_PORT`, `ADMIN_PASSWORD` | `0`, `""` | The admin page without Docker (the environment variables of the same names win) |
 | `config.yaml` | `WORLDS` | `1` | How many worlds; each world's channels, rates and messages are under `worlds:` |
 | `config.yaml` | `DB_URL_FORMAT`, `DB_HOST`, `DB_USER`, `DB_PASS` | `voyage` on `localhost`, `root` | The database (Docker sets `DB_HOST` to the container's own) |
+| `config.yaml` | `HOST`, `LANHOST`, `LOCALHOST` | loopback defaults | Addresses advertised to remote, LAN, and local clients; set per deployment or override with the matching `VOYAGE_*` environment variables |
+| environment | `BOT_API_KEY` | (none) | Bot API credential; inject it through the environment and never save it in `config.yaml` |
+| environment | `HIKARI_MAXIMUMPOOLSIZE`, `HIKARI_MINIMUMIDLE`, `HIKARI_CONNECTIONTIMEOUT`, `HIKARI_IDLETIMEOUT`, `HIKARI_MAXLIFETIME` | `50`, `10`, `30000`, `600000`, `1800000` | Connection-pool limits and timeouts in connections and milliseconds; invalid values stop pool configuration |
 | `config.yaml` | `ENABLE_PIN`, `ENABLE_PIC` | `false` | Whether players set a PIN and a PIC (deleting a character needs a PIC) |
 | `config.yaml` | `AUTOMATIC_REGISTER` | `true` | Logging in with a name that has no account makes one |
 

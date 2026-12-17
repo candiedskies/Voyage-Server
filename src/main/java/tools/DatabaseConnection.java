@@ -61,14 +61,55 @@ public class DatabaseConnection {
 
         final int initFailTimeoutSeconds = YamlConfig.config.server.INIT_CONNECTION_POOL_TIMEOUT;
         config.setInitializationFailTimeout(SECONDS.toMillis(initFailTimeoutSeconds));
-        config.setConnectionTimeout(SECONDS.toMillis(30)); // Hikari default
-        config.setMaximumPoolSize(10); // Hikari default
+
+        int maximumPoolSize = getIntSetting("HIKARI_MAXIMUMPOOLSIZE", 50, 1, false);
+        int minimumIdle = getIntSetting("HIKARI_MINIMUMIDLE", 10, 0, true);
+        if (minimumIdle > maximumPoolSize) {
+            throw new IllegalArgumentException("HIKARI_MINIMUMIDLE cannot exceed HIKARI_MAXIMUMPOOLSIZE");
+        }
+
+        config.setMaximumPoolSize(maximumPoolSize);
+        config.setMinimumIdle(minimumIdle);
+        config.setConnectionTimeout(getLongSetting("HIKARI_CONNECTIONTIMEOUT", 30000, 250, false));
+        config.setIdleTimeout(getLongSetting("HIKARI_IDLETIMEOUT", 600000, 10000, true));
+        config.setMaxLifetime(getLongSetting("HIKARI_MAXLIFETIME", 1800000, 30000, true));
 
         config.addDataSourceProperty("cachePrepStmts", true);
         config.addDataSourceProperty("prepStmtCacheSize", 25);
         config.addDataSourceProperty("prepStmtCacheSqlLimit", 2048);
 
         return config;
+    }
+
+    private static int getIntSetting(String name, int defaultValue, int minimum, boolean allowZero) {
+        long value = getLongSetting(name, defaultValue, minimum, allowZero);
+        if (value > Integer.MAX_VALUE) {
+            throw new IllegalArgumentException(name + " must not exceed " + Integer.MAX_VALUE);
+        }
+        return (int) value;
+    }
+
+    private static long getLongSetting(String name, long defaultValue, long minimum, boolean allowZero) {
+        return parseLongSetting(name, System.getenv(name), defaultValue, minimum, allowZero);
+    }
+
+    static long parseLongSetting(String name, String value, long defaultValue, long minimum, boolean allowZero) {
+        if (value == null || value.isBlank()) {
+            return defaultValue;
+        }
+
+        final long parsed;
+        try {
+            parsed = Long.parseLong(value.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException(name + " must be an integer", e);
+        }
+
+        if (parsed < 0 || (parsed == 0 && !allowZero) || (parsed > 0 && parsed < minimum)) {
+            String range = allowZero ? "0 or at least " + minimum : "at least " + minimum;
+            throw new IllegalArgumentException(name + " must be " + range);
+        }
+        return parsed;
     }
 
     /**
@@ -82,8 +123,7 @@ public class DatabaseConnection {
         }
 
         final HikariConfig config = getConfig();
-        log.info("Initializing database connection pool. Connecting to:'{}' with user:'{}'", config.getJdbcUrl(),
-                config.getUsername());
+        log.info("Initializing database connection pool.");
         Instant initStart = Instant.now();
         try {
             dataSource = new HikariDataSource(config);

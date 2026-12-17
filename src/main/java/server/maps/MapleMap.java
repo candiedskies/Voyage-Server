@@ -2980,6 +2980,9 @@ public class MapleMap {
         }
     }
 
+    /**
+     * Returns matching objects; the result ordering is unspecified.
+     */
     public List<MapObject> getMapObjectsInRange(Point from, double rangeSq, List<MapObjectType> types) {
         List<MapObject> ret = new ArrayList<>();
         objectRLock.lock();
@@ -2997,6 +3000,9 @@ public class MapleMap {
         }
     }
 
+    /**
+     * Returns matching objects; the result ordering is unspecified.
+     */
     public List<MapObject> getMapObjectsInBox(Rectangle box, List<MapObjectType> types) {
         List<MapObject> ret = new ArrayList<>();
         objectRLock.lock();
