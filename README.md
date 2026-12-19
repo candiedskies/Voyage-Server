@@ -196,6 +196,16 @@ Set `VOYAGE_ADMIN_PASSWORD` and open `http://<this machine>:8585`. Without a pas
 
 Restart ends the server with exit code 75, and the container (or `launch.sh` / `launch.bat`) starts it again; Shut down ends it. Saving settings keeps a copy of the file as it was (`config.yaml.before-admin`).
 
+### Public server status
+
+`GET /api/public/status` on the admin port returns a small public JSON status for site health checks:
+
+```json
+{"online":true,"playerCount":0,"checkedAt":"2026-12-18T12:00:00Z"}
+```
+
+`online` reflects whether the game server is online, `playerCount` is the number of connected players, and `checkedAt` is the check time in ISO-8601 format. This route does not require admin sign-in and exposes no player details. The existing `GET /api/status` route remains admin-authenticated. Like the admin page, the endpoint is available only when the admin server is enabled with a password.
+
 > [!CAUTION]
 > The sign-in is a password over plain HTTP. Keep the port off the internet (or behind HTTPS), and use a long password.
 

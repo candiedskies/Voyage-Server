@@ -33,6 +33,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -143,10 +144,14 @@ public final class AdminServer {
         }
     }
 
-    private static void api(HttpExchange ex, String route) throws IOException {
+    static void api(HttpExchange ex, String route) throws IOException {
         ex.getResponseHeaders().set("Cache-Control", "no-store");
         String method = ex.getRequestMethod();
         try {
+            if (route.equals("/public/status") && method.equals("GET")) {
+                json(ex, 200, publicStatus());
+                return;
+            }
             // the bot service: its own key, no admin sign-in
             if (route.equals("/bots") || route.startsWith("/bots/")) {
                 BotApi.handle(ex, route, method);
@@ -199,10 +204,17 @@ public final class AdminServer {
                 default -> json(ex, 404, Map.of("error", "No such thing."));
             }
         } catch (IllegalArgumentException e) {
-            json(ex, 400, Map.of("error", e.getMessage()));
+            if (route.equals("/public/status")) {
+                log.error("Public status is unavailable", e);
+                json(ex, 500, Map.of("error", "Status unavailable."));
+            } else {
+                json(ex, 400, Map.of("error", e.getMessage()));
+            }
         } catch (Exception e) {
             log.error("Admin page: {} {}", method, route, e);
-            json(ex, 500, Map.of("error", "Something went wrong on the server: " + e.getMessage()));
+            json(ex, 500, Map.of("error", route.equals("/public/status")
+                    ? "Status unavailable."
+                    : "Something went wrong on the server: " + e.getMessage()));
         }
     }
 
@@ -292,6 +304,19 @@ public final class AdminServer {
         out.put("memory", Map.of("used", rt.totalMemory() - rt.freeMemory(), "max", rt.maxMemory()));
         out.put("assets", String.valueOf(DataProviderFactory.assetsFolder()));
         out.put("customs", String.valueOf(DataProviderFactory.customsFolder()));
+        return out;
+    }
+
+    private static Map<String, Object> publicStatus() {
+        Server server = Server.getInstance();
+        int playerCount = 0;
+        for (World world : server.getWorlds()) {
+            playerCount += world.getPlayerStorage().getSize();
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("online", server.isOnline());
+        out.put("playerCount", playerCount);
+        out.put("checkedAt", Instant.now().toString());
         return out;
     }
 
